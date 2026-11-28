@@ -31,6 +31,15 @@ export function accessState(s: AppState): "none" | "revoked" | "expired" | "off"
   return ap.enabled ? "on" : "off";
 }
 
+let convCache: { at: number; v: boolean } | null = null;
+/** Can the payment wallet convert? Only with a Textile partner key on the server. */
+export async function conversionsAvailable(): Promise<boolean> {
+  if (convCache && Date.now() - convCache.at < 300_000) return convCache.v;
+  const v = await fetch("/api/autopilot").then((r) => r.json()).then((j) => !!j.data?.conversions).catch(() => false);
+  convCache = { at: Date.now(), v };
+  return v;
+}
+
 let rateCache: { at: number; v: number | null } | null = null;
 export async function liveRate(): Promise<number | null> {
   if (rateCache && Date.now() - rateCache.at < 60_000) return rateCache.v;
@@ -110,7 +119,7 @@ export async function runActivity(store: StoreApi, a: Activity, sizing?: Sizing)
 /** Re-read the receipt in the browser before showing "completed". */
 export async function confirm(store: StoreApi, a: Activity): Promise<Activity> {
   if (!a.txHash) return a;
-  const wallet = store.get().autopilot?.wallet;
+  const wallet = a.wallet ?? store.get().autopilot?.wallet;
   const expect = a.kind === "transfer" ? { token: a.token, to: a.recipient!, minAmount: a.amount } : { token: a.toToken!, to: wallet!, minAmount: a.toAmount ?? "0" };
   const v = await verifyTransfer(a.txHash, expect);
   if (v.state === "pending") return a;
@@ -170,10 +179,16 @@ export async function cycle(store: StoreApi, onNote?: (m: string) => void) {
   const [balances, ngnPerUsd] = await Promise.all([readBalances(store.get()), liveRate()]);
   const today = new Date().toISOString().slice(0, 10);
   const steps = plan(store.get(), { today, nowMs: Date.now(), balances, ngnPerUsd });
+  const canConvert = await conversionsAvailable();
 
   for (const st of steps) {
     if (st.type === "end") {
       store.upsertSchedule({ ...st.schedule, status: "ended", updatedAt: iso() });
+      continue;
+    }
+    if ((st.type === "convert" || st.type === "ask_convert") && !canConvert) {
+      const r = store.get().rules.find((x) => x.id === st.rule.id);
+      if (r) store.upsertRule({ ...r, lastCheckedAt: iso(), lastOutcome: "Waiting: conversions from the payment wallet need a Textile partner key" });
       continue;
     }
     const rec = recordFromStep(st);

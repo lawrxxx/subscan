@@ -160,7 +160,7 @@ export function execute(sealedPolicy: string, wallet: `0x${string}`, request: Ex
 }
 
 export type QuoteView = NonNullable<ExecuteResponse["quote"]>;
-export type QuoteResponse = { ok: true; quote: QuoteView; sealedQuote: string } | { ok: false; error: string };
+export type QuoteResponse = { ok: true; quote: QuoteView; sealedQuote: string } | { ok: false; error: string; code?: string };
 
 /** A firm Textile quote for the payment wallet. Signs nothing, moves nothing. */
 export function quoteConversion(sealedPolicy: string, wallet: `0x${string}`, req: { sellToken: TokenSymbol; buyToken: TokenSymbol; sellAmountAtomic: string }) {

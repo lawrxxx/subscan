@@ -15,12 +15,11 @@ import {
   type SerializedSession,
   type Session,
 } from "@altananetwork/sdk";
-import { createPublicClient, encodeFunctionData, erc20Abi, http, parseUnits, toHex, type Hex } from "viem";
-import { randomBytes } from "node:crypto";
+import { createPublicClient, encodeFunctionData, erc20Abi, http, parseUnits, type Hex } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { CHAIN, RPC_URL, TEXTILE, TOKENS, type TokenSymbol } from "../celo/config.ts";
 import { checkConversion, checkTransfer, type ApprovedRecipient, type CheckContext, type Refusal } from "../payments/engine.ts";
-import { requestFirm, submit as textileSubmit, TextileError, type FirmQuote, type TakerProof } from "../textile/client.ts";
+import { requestFirm, submit as textileSubmit, TextileError, type FirmQuote } from "../textile/client.ts";
 import { AUTOPILOT_APP_CODES, autopilotPermissions, TEMPLATE_VERSION, type AutopilotLimits } from "./permissions.ts";
 import { seal, unseal } from "./seal.ts";
 
@@ -160,37 +159,31 @@ async function context(policy: Policy, session: Session, wallet: `0x${string}`, 
 }
 
 /**
- * Proof for a keyless Textile quote that this wallet is the taker, signed by the
- * session key through the wallet's ERC-1271 check. Textile may not accept it for
- * every wallet; if it doesn't, the conversion is refused and nothing moves.
+ * Why there's no keyless proof for the payment wallet: Textile proves control of
+ * the taker with an EIP-712 TakerControl signature it checks off-chain (ecrecover,
+ * or ERC-1271 for contracts). A passkey Altana wallet has no key behind its address,
+ * and its ERC-1271 check rejects signatures from registered keys unless the caller is
+ * an approved checker (verified on Celo mainnet, 28 Nov 2026: isValidSignature
+ * returned 0xffffffff for wrapped key signatures from any caller, 0x1626ba7e only for
+ * the account's own EOA signature). So without a Textile partner key, conversions
+ * from the payment wallet aren't possible; nothing is requested and nothing moves.
  */
-async function sessionProof(session: Session, wallet: `0x${string}`): Promise<TakerProof> {
-  const nonce = toHex(randomBytes(32));
-  const issuedAt = Date.now();
-  const signature = await client().signOrderTypedData({
-    session,
-    typedData: {
-      domain: { name: "Textile Taker Control", version: "1", chainId: 42220 },
-      types: { TakerControl: [{ name: "taker", type: "address" }, { name: "chainId", type: "uint256" }, { name: "nonce", type: "bytes32" }, { name: "issuedAt", type: "uint256" }] },
-      primaryType: "TakerControl",
-      message: { taker: wallet, chainId: 42220n, nonce, issuedAt: BigInt(issuedAt) },
-    },
-  });
-  return { nonce, issuedAt, signature };
-}
+export const PAYMENT_WALLET_CONVERSIONS = () => !!process.env.TEXTILE_API_KEY;
+const NO_KEYLESS = "Textile can't verify a Face ID payment wallet for conversions without a Textile partner key, so nothing was requested. Convert from your everyday wallet instead.";
 
-async function firmQuote(req: Extract<ExecuteRequest, { kind: "convert" }>, session: Session, wallet: `0x${string}`): Promise<{ quote?: FirmQuote; error?: string }> {
+async function firmQuote(req: Extract<ExecuteRequest, { kind: "convert" }>, session: Session, wallet: `0x${string}`): Promise<{ quote?: FirmQuote; error?: string; code?: string }> {
   const body = { sellToken: req.sellToken, buyToken: req.buyToken, ...(req.buyAmountAtomic ? { buyAmount: req.buyAmountAtomic } : { sellAmount: req.sellAmountAtomic }) };
+  if (!PAYMENT_WALLET_CONVERSIONS()) return { error: NO_KEYLESS, code: "payment_wallet_needs_partner_key" };
+  void session;
   try {
-    const proof = process.env.TEXTILE_API_KEY ? undefined : await sessionProof(session, wallet).catch(() => undefined);
-    const q = await requestFirm(body, wallet, proof);
+    const q = await requestFirm(body, wallet);
     if (q.status !== "quoted" || !q.quote || !q.transactions) return { error: q.reason ?? "Textile FX has no quote for this amount right now." };
     if (q.quote.reactor.toLowerCase() !== TEXTILE.reactor.toLowerCase() || q.transactions.swap.to.toLowerCase() !== TEXTILE.reactor.toLowerCase()) return { error: "The conversion points at an unexpected contract, so it was stopped." };
     if (q.quote.taker.toLowerCase() !== wallet.toLowerCase()) return { error: "The quote is for a different wallet, so it was stopped." };
     if (req.buyAmountAtomic && BigInt(q.quote.buyAmount) < BigInt(req.buyAmountAtomic)) return { error: "The quote gives less than asked, so it was stopped." };
     return { quote: q };
   } catch (e) {
-    return { error: e instanceof TextileError ? `${e.message}${e.reason ? ` (${e.reason})` : ""}` : (e as Error).message };
+    return { error: e instanceof TextileError ? `${e.message}${e.reason ? ` (${e.reason})` : ""}` : (e as Error).message, code: e instanceof TextileError ? e.reason : undefined };
   }
 }
 
@@ -213,7 +206,7 @@ export async function quoteConversion(input: { sealedPolicy: string; wallet: `0x
   const { policy, session } = openPolicy(input.sealedPolicy, input.wallet);
   if (input.sellToken === "cNGN" && (policy.templateVersion ?? 1) < 2) return { ok: false as const, error: "Your current access can't convert naira to dollars. Renew access in Settings → Payment wallet." };
   const got = await firmQuote({ kind: "convert", key: "quote", sellToken: input.sellToken, buyToken: input.buyToken, sellAmountAtomic: input.sellAmountAtomic, buyAmountAtomic: input.buyAmountAtomic }, session, input.wallet);
-  if (!got.quote) return { ok: false as const, error: got.error ?? "Textile FX has no quote for this right now." };
+  if (!got.quote) return { ok: false as const, error: got.error ?? "Textile FX has no quote for this right now.", code: got.code };
   const sealed = seal({ v: 1, kind: "quote", sellToken: input.sellToken, buyToken: input.buyToken, firm: got.quote } satisfies SealedQuote, input.wallet.toLowerCase());
   return { ok: true as const, quote: display(got.quote, input.sellToken, input.buyToken), sealedQuote: sealed };
 }

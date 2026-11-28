@@ -24,7 +24,7 @@ function lines(a: Activity, wallet?: string, recipient?: Recipient) {
     out.push(["Recipient", a.recipientName ?? "—"]);
     if (recipient) out.push(["Receives on", destinationOf(recipient).name]);
     out.push(["Recipient address", a.recipient ?? "—"]);
-  } else out.push(["Wallet", wallet ?? "—"]);
+  } else out.push(["Wallet", a.wallet ? `Everyday wallet ${a.wallet}` : wallet ? `Payment wallet ${wallet}` : "—"]);
   out.push(["Network", "Celo (chain 42220)"], ["Date and time", when(a.verifiedAt ?? a.updatedAt)], ["Status", a.status === "completed" ? (a.verifiedAt ? "Completed, checked on Celo" : "Completed") : a.status], ["Transaction hash", a.txHash ?? "None (nothing was sent)"]);
   return out;
 }
@@ -46,7 +46,7 @@ export function Receipt({ a, wallet, recipient }: { a: Activity; wallet?: string
         <StatusPill status={a.status} />
       </div>
       <dl className="rows mt-3 border-t rule text-[13.5px]">
-        {rows.filter(([k]) => k !== "Recipient address" && k !== "Transaction hash" && k !== "Wallet").map(([k, v]) => (
+        {rows.filter(([k]) => k !== "Recipient address" && k !== "Transaction hash").map(([k, v]) => (
           <div key={k} className="flex items-start justify-between gap-4 px-4 py-2.5"><dt className="shrink-0 text-muted">{k}</dt><dd className="text-right">{v}</dd></div>
         ))}
       </dl>

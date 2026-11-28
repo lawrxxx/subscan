@@ -116,6 +116,7 @@ export function RuleForm({ initial, onSave, onCancel }: { initial?: MoneyRule; o
       </section>
 
       {converts && <p className="px-1 text-[12.5px] text-muted">Conversions go through Textile FX between US dollars and naira only, at its live firm quote. Its smallest conversion is about 1 USD₮ (≈1,450 cNGN). If no quote is available, nothing moves and the rule tells you why.</p>}
+      {converts && <p className="callout callout-amber block text-[12.5px]">Automatic conversions run from your payment wallet, which Textile can only quote when subscan has a Textile partner key. Until then this rule checks your balances and shows what it would do, but doesn&rsquo;t convert. You can convert yourself from your everyday wallet on the Money page.</p>}
       {err && <p className="px-1 text-[13px] text-alert" role="alert">{err}</p>}
       <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
         <button type="button" className="btn btn-ghost" onClick={onCancel}>Cancel</button>

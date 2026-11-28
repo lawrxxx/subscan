@@ -60,7 +60,7 @@ export default function Home() {
       {!ap?.wallet ? (
         <NoWallet />
       ) : (
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8">
           <div className="space-y-2.5">
             <section className="rounded-[16px] bg-accent px-5 py-5 text-[#f6f2e9]">
               <div className="flex items-center justify-between text-[13px] text-[#f6f2e9]/80"><span>my money</span><Link href="/payment-wallet" className="inline-flex items-center gap-1 hover:text-white">payment wallet <Icon name="chev" size={14} /></Link></div>

@@ -94,6 +94,8 @@ export interface Activity {
   rfqId?: string;
   recipient?: `0x${string}`;
   recipientName?: string;
+  /** The wallet that converted (conversions). Missing = the payment wallet. */
+  wallet?: `0x${string}`;
   txHash?: `0x${string}`;
   /** Set when the browser re-read the receipt and found the expected token movement. */
   verifiedAt?: string;

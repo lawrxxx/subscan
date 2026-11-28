@@ -30,7 +30,7 @@ export default function Money() {
   return (
     <div>
       <PageBar title="money" sub="your balances, conversions, money rules and alerts" />
-      <div className="grid gap-6 px-4 pb-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8 lg:px-8">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 px-4 pb-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8 lg:px-8">
         <div className="space-y-6">
           <section>
             <SectionHead title="balances" href={ap?.wallet ? "/payment-wallet" : undefined} link="payment wallet" />
@@ -52,7 +52,7 @@ export default function Money() {
 
           <section>
             <SectionHead title="convert" />
-            {ap?.wallet ? <Convert store={store} balances={bal} onDone={refresh} /> : <p className="px-1 text-[13px] text-muted">Available once your payment wallet is set up.</p>}
+            <Convert store={store} balances={bal} onDone={refresh} />
           </section>
 
           <section>

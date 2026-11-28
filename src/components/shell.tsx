@@ -102,8 +102,8 @@ export function Shell({ children }: { children: ReactNode }) {
       <main className="min-w-0 pb-[calc(84px+env(safe-area-inset-bottom))] lg:pb-12"><div className="mx-auto max-w-[1120px]">{children}</div></main>
 
       {notes.length > 0 && (
-        <div className="fixed inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-30 flex flex-col items-center gap-1.5 px-4 lg:bottom-6 lg:left-[232px]" aria-live="polite">
-          {notes.map((n, i) => <div key={i} className="anim-rise max-w-md rounded-full bg-ink px-4 py-2 text-[13px] text-[#f6f2e9] shadow-lg">{n}</div>)}
+        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-30 flex flex-col items-center gap-1.5 px-4 lg:bottom-6 lg:left-[232px]" aria-live="polite">
+          {notes.map((n, i) => <div key={i} className="pointer-events-auto anim-rise max-w-md rounded-full bg-ink px-4 py-2 text-[13px] text-[#f6f2e9] shadow-lg">{n}</div>)}
         </div>
       )}
 
