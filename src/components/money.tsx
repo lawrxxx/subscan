@@ -32,7 +32,7 @@ export function ActivityRows({ items }: { items: Activity[] }) {
               <span className={`tile h-9 w-9 ${a.kind === "conversion" ? "bg-sand-wash text-ink-2" : "bg-paper-2 text-ink-2"}`}><Icon name={a.kind === "conversion" ? "swap" : "out"} size={16} /></span>
               <span className="min-w-0">
                 <span className="row-title">{a.kind === "conversion" ? `Convert ${a.token === "USDT" ? "USD₮" : "cNGN"} to ${a.toToken === "USDT" ? "USD₮" : "cNGN"}` : `To ${a.recipientName ?? "recipient"}`}</span>
-                <span className="row-sub">{new Date(a.updatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}{a.occurrence ? ` · for ${date(a.occurrence, "day")}` : ""}</span>
+                <span className="row-sub">{new Date(a.confirmedAt ?? a.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}{a.occurrence ? ` · for ${date(a.occurrence, "day")}` : ""}</span>
               </span>
             </span>
             <span className="flex shrink-0 flex-col items-end gap-1">

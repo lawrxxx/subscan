@@ -25,7 +25,7 @@ function lines(a: Activity, wallet?: string, recipient?: Recipient) {
     if (recipient) out.push(["Receives on", destinationOf(recipient).name]);
     out.push(["Recipient address", a.recipient ?? "—"]);
   } else out.push(["Wallet", a.wallet ? `Everyday wallet ${a.wallet}` : wallet ? `Payment wallet ${wallet}` : "—"]);
-  out.push(["Network", "Celo (chain 42220)"], ["Date and time", when(a.verifiedAt ?? a.updatedAt)], ["Status", a.status === "completed" ? (a.verifiedAt ? "Completed, checked on Celo" : "Completed") : a.status], ["Transaction hash", a.txHash ?? "None (nothing was sent)"]);
+  out.push(["Network", "Celo (chain 42220)"], ["Date and time", when(a.confirmedAt ?? a.createdAt)], ["Status", a.status === "completed" ? (a.verifiedAt ? "Completed, checked on Celo" : "Completed") : a.status], ["Transaction hash", a.txHash ?? "None (nothing was sent)"]);
   return out;
 }
 

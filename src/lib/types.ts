@@ -99,6 +99,8 @@ export interface Activity {
   txHash?: `0x${string}`;
   /** Set when the browser re-read the receipt and found the expected token movement. */
   verifiedAt?: string;
+  /** When the transaction was included on Celo (block timestamp). */
+  confirmedAt?: string;
   error?: string;
   refusals?: string[];
   retryOf?: string;

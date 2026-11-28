@@ -123,7 +123,7 @@ export async function confirm(store: StoreApi, a: Activity): Promise<Activity> {
   const expect = a.kind === "transfer" ? { token: a.token, to: a.recipient!, minAmount: a.amount } : { token: a.toToken!, to: wallet!, minAmount: a.toAmount ?? "0" };
   const v = await verifyTransfer(a.txHash, expect);
   if (v.state === "pending") return a;
-  const next: Activity = v.state === "confirmed" ? { ...a, status: "completed", verifiedAt: iso(), updatedAt: iso() } : { ...a, status: "failed", error: v.why, updatedAt: iso() };
+  const next: Activity = v.state === "confirmed" ? { ...a, status: "completed", verifiedAt: iso(), confirmedAt: v.at, updatedAt: iso() } : { ...a, status: "failed", error: v.why, updatedAt: iso() };
   store.upsertActivity(next);
   return next;
 }
