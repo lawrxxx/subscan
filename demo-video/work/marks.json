@@ -1,0 +1,22 @@
+{
+  "convert": {
+    "typed": 9.21,
+    "quoteHover": 16.36
+  },
+  "receipt": {
+    "shown": 3.55
+  },
+  "send": {
+    "list": 1.4,
+    "destinations": 3.27,
+    "instructions": 7.24,
+    "address": 13.48,
+    "confirm": 18.62,
+    "checked": 23.8,
+    "amount": 25.98,
+    "amountTyped": 30.47,
+    "when": 32.08,
+    "reviewClick": 35.77,
+    "summary": 37.3
+  }
+}

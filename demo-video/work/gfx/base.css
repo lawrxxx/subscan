@@ -1,0 +1,10 @@
+@font-face{font-family:Inter;src:url(file:///home/user/subscan/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2) format('woff2');font-weight:100 900}
+@font-face{font-family:Newsreader;src:url(file:///home/user/subscan/node_modules/@fontsource-variable/newsreader/files/newsreader-latin-opsz-italic.woff2) format('woff2');font-style:italic;font-weight:200 800}
+@font-face{font-family:Newsreader;src:url(file:///home/user/subscan/node_modules/@fontsource-variable/newsreader/files/newsreader-latin-opsz-normal.woff2) format('woff2');font-style:normal;font-weight:200 800}
+*{box-sizing:border-box;margin:0}
+html,body{width:1920px;height:1080px;background:#f6f2e9;color:#292d29;font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+.wm{font-family:Newsreader,serif;color:#173f32;font-weight:500;letter-spacing:-.01em;line-height:1}
+.wm i{font-style:italic}
+.wm .dot{display:inline-block;background:#d8b98c;border-radius:3px}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.muted{color:#6c716b}

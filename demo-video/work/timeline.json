@@ -1,0 +1,71 @@
+{
+  "segments": {
+    "title": {
+      "start": 0.0,
+      "duration": 3.0
+    },
+    "home": {
+      "start": 2.4,
+      "duration": 25.6
+    },
+    "convert": {
+      "start": 27.4,
+      "duration": 15.6
+    },
+    "receipt": {
+      "start": 42.4,
+      "duration": 7.8
+    },
+    "send_a": {
+      "start": 49.6,
+      "duration": 8.63
+    },
+    "send_b": {
+      "start": 57.63,
+      "duration": 6.53
+    },
+    "send_c": {
+      "start": 63.57,
+      "duration": 8.73
+    },
+    "diagram": {
+      "start": 71.7,
+      "duration": 16.97
+    },
+    "home_end": {
+      "start": 88.07,
+      "duration": 5.2
+    },
+    "end": {
+      "start": 92.67,
+      "duration": 5.6
+    }
+  },
+  "voiceover": {
+    "s1": {
+      "at": 0.8,
+      "duration": 12.43
+    },
+    "s2": {
+      "at": 14.0,
+      "duration": 13.24
+    },
+    "s3": {
+      "at": 28.0,
+      "duration": 20.19
+    },
+    "s4": {
+      "at": 50.2,
+      "duration": 16.93
+    },
+    "s5": {
+      "at": 72.3,
+      "duration": 15.65
+    },
+    "s6": {
+      "at": 88.57,
+      "duration": 5.8
+    }
+  },
+  "total": 98.27
+}
