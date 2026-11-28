@@ -1,7 +1,22 @@
 // Loading saved data, including data from older versions. Pure.
 import type { Activity, AppSettings, AppState, PaymentWalletState } from "../types.ts";
 
-export const EMPTY: AppState = { version: 2, settings: { payGasInUsdt: false }, recipients: [], rules: [], schedules: [], activity: [] };
+export const EMPTY: AppState = { version: 2, settings: { payGasInUsdt: false }, recipients: [], rules: [], schedules: [], activity: [], templates: [], alerts: [] };
+
+const LISTS = ["recipients", "rules", "schedules", "activity", "templates", "alerts"] as const;
+const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
+const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
+
+/** Keep only well-formed records so a damaged or hand-edited save can't break the app. */
+function clean(s: AppState): AppState {
+  const out = { ...s } as AppState;
+  for (const k of LISTS) (out as unknown as Record<string, unknown[]>)[k] = (Array.isArray(s[k]) ? (s[k] as unknown[]) : []).filter((x) => isObj(x) && typeof x.id === "string");
+  out.recipients = out.recipients.filter((r) => typeof r.name === "string" && ADDRESS.test(r.address)).map((r) => ((r.destination as string) === "busha" ? { ...r, destination: "celo_wallet" as const } : r));
+  out.templates = out.templates.filter((t) => typeof t.recipientId === "string" && (t.token === "USDT" || t.token === "cNGN") && Number(t.amount) > 0);
+  out.alerts = out.alerts.filter((a) => (a.token === "USDT" || a.token === "cNGN") && Number(a.below) > 0);
+  out.settings = { ...EMPTY.settings, ...(isObj(s.settings) ? s.settings : {}) };
+  return out;
+}
 
 interface LegacyPayment {
   id: string;
@@ -21,8 +36,7 @@ interface LegacyPayment {
 export function migrate(saved: Record<string, unknown> | null): AppState {
   if (!saved) return EMPTY;
   if (saved.version === 2) {
-    const s = saved as unknown as AppState;
-    return { ...EMPTY, ...s, settings: { ...EMPTY.settings, ...s.settings } };
+    return clean({ ...EMPTY, ...(saved as unknown as AppState) });
   }
   const settings = (saved.settings ?? {}) as AppSettings & Record<string, unknown>;
   const old = (saved.autopilot ?? undefined) as (PaymentWalletState & { recipients?: unknown }) | undefined;

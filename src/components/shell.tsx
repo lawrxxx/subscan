@@ -1,14 +1,16 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { alertText, evaluateAlerts } from "@/lib/money/alerts";
+import { walletBalances } from "@/lib/money/balances";
 import { useMoneyRunner } from "@/lib/money/runner";
 import { useStore } from "@/lib/db/store";
 import { Icon } from "./ui";
 
 const NAV = [
   { href: "/", label: "home", icon: "home" },
-  { href: "/rules", label: "money rules", icon: "rules" },
+  { href: "/money", label: "money", icon: "coins" },
   { href: "/transfers", label: "transfers", icon: "transfer" },
   { href: "/history", label: "activity", icon: "history" },
   { href: "/settings", label: "settings", icon: "settings" },
@@ -16,6 +18,7 @@ const NAV = [
 
 function isActive(path: string, href: string) {
   if (href === "/") return path === "/";
+  if (href === "/money") return path.startsWith("/money") || path.startsWith("/rules");
   if (href === "/settings") return path.startsWith("/settings") || path.startsWith("/wallet") || path.startsWith("/payment-wallet");
   return path.startsWith(href);
 }
@@ -34,11 +37,34 @@ export function Shell({ children }: { children: ReactNode }) {
   const store = useStore();
   const { state, ready } = store;
   const [notes, setNotes] = useState<string[]>([]);
-  useMoneyRunner(store, (m) => {
+  const push = (m: string) => {
     setNotes((n) => [...n.slice(-2), m]);
     setTimeout(() => setNotes((n) => n.slice(1)), 8000);
-  });
+  };
+  useMoneyRunner(store, push);
   const waiting = ready ? state.activity.filter((a) => a.status === "awaiting_approval").length : 0;
+
+  // Balance alerts: checked on open and every minute while subscan is open. In-app only.
+  const wallet = state.autopilot?.wallet;
+  const alertCount = state.alerts.filter((a) => a.status === "active").length;
+  useEffect(() => {
+    if (!ready || !wallet || !alertCount) return;
+    let live = true;
+    const check = async () => {
+      const bal = await walletBalances(wallet);
+      if (!live || !bal) return;
+      const { alerts, fired } = evaluateAlerts(store.get().alerts, bal, new Date().toISOString());
+      for (const a of alerts) store.upsertAlert(a);
+      for (const f of fired) push(`Balance alert: ${alertText(f)} (now ${Number(f.triggeredBalance).toLocaleString("en-US")}).`);
+    };
+    void check();
+    const id = setInterval(check, 60_000);
+    return () => {
+      live = false;
+      clearInterval(id);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, wallet, alertCount]);
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[232px_1fr]">
@@ -89,7 +115,7 @@ export function Shell({ children }: { children: ReactNode }) {
             return (
               <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} className={`relative flex flex-col items-center gap-1 pt-2 pb-2 text-[10.5px] font-medium whitespace-nowrap ${on ? "text-accent" : "text-muted"}`}>
                 <span className={`inline-flex h-7 w-11 items-center justify-center rounded-full transition-colors ${on ? "bg-sage" : ""}`}><Icon name={n.icon} size={19} /></span>
-                {n.label.replace("money ", "")}
+                {n.label}
                 {n.href === "/history" && waiting > 0 && <span className="absolute top-1.5 right-[calc(50%-20px)] h-2 w-2 rounded-full bg-amber ring-2 ring-surface" />}
               </Link>
             );

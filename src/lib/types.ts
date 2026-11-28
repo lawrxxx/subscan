@@ -17,7 +17,7 @@ export interface Recipient {
   tokens?: TokenSymbol[];
 }
 
-export type DestinationId = "quidax" | "minipay" | "busha" | "celo_wallet";
+export type DestinationId = "quidax" | "minipay" | "celo_wallet";
 
 /**
  * keep_min       keep at least `amount` of `token`; top up by converting from `fromToken`.
@@ -134,6 +134,35 @@ export interface AppSettings {
   displayName?: string;
 }
 
+/** A repeated transfer saved for reuse ("Send Mum 5,000 cNGN"). Starting one only prefills the form. */
+export interface TransferTemplate {
+  id: string;
+  name: string;
+  recipientId: string;
+  token: TokenSymbol;
+  amount: string; // whole token units
+  description?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** "Tell me when my cNGN falls below 5,000." Checked when subscan is open. */
+export interface BalanceAlert {
+  id: string;
+  token: TokenSymbol;
+  below: string; // whole token units
+  status: "active" | "paused";
+  createdAt: string;
+  updatedAt: string;
+  /** Set when the balance crossed below the threshold; cleared when it rises above again. */
+  triggeredAt?: string;
+  /** Balance seen when it triggered. */
+  triggeredBalance?: string;
+  /** The user dismissed this trigger; it won't show again until it re-arms and triggers anew. */
+  seenAt?: string;
+  lastCheckedAt?: string;
+}
+
 export interface AppState {
   version: 2;
   settings: AppSettings;
@@ -142,4 +171,6 @@ export interface AppState {
   rules: MoneyRule[];
   schedules: TransferSchedule[];
   activity: Activity[];
+  templates: TransferTemplate[];
+  alerts: BalanceAlert[];
 }

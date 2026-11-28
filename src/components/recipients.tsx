@@ -21,10 +21,10 @@ export function AddressBlock({ address }: { address: string }) {
  * destination's instructions) → confirm every detail. The address is stored
  * exactly as pasted.
  */
-export function AddRecipient({ existing, onDone, onCancel }: { existing: Recipient[]; onDone(r: Recipient): void; onCancel(): void }) {
+export function AddRecipient({ existing, onDone, onCancel, initialName, title }: { existing: Recipient[]; onDone(r: Recipient): void; onCancel(): void; initialName?: string; title?: string }) {
   const [step, setStep] = useState<"where" | "details" | "confirm">("where");
   const [dest, setDest] = useState<Destination | null>(null);
-  const [name, setName] = useState("");
+  const [name, setName] = useState(initialName ?? "");
   const [address, setAddress] = useState("");
   const [checked, setChecked] = useState(false);
   const [err, setErr] = useState<string>();
@@ -33,7 +33,7 @@ export function AddRecipient({ existing, onDone, onCancel }: { existing: Recipie
   if (step === "where" || !dest) {
     return (
       <div className="space-y-3">
-        <div className="px-1 text-[13.5px] text-ink-2">Where will they receive the money?</div>
+        <div className="px-1 text-[13.5px] text-ink-2">{title ?? "Where will they receive the money?"}</div>
         <div className="grid gap-2 sm:grid-cols-2">
           {DESTINATIONS.map((d) => {
             const off = !d.tokens.length;
@@ -48,7 +48,6 @@ export function AddRecipient({ existing, onDone, onCancel }: { existing: Recipie
             );
           })}
         </div>
-        {DESTINATIONS.filter((d) => !d.tokens.length).map((d) => <p key={d.id} className="px-1 text-[12px] text-muted"><span className="font-medium text-ink-2">{d.name}:</span> {d.unavailable}</p>)}
         <div className="flex justify-end"><button type="button" className="btn btn-ghost" onClick={onCancel}>Cancel</button></div>
       </div>
     );
@@ -131,6 +130,45 @@ export function RecipientRow({ r, children }: { r: Recipient; children?: React.R
         <span className="min-w-0"><span className="row-title">{r.name}</span><span className="row-sub">{destinationOf(r).name} · {tokensFor(r).map((t) => (t === "USDT" ? "USD₮" : "cNGN")).join(", ")} · <span className="font-mono">{r.address.slice(0, 6)}…{r.address.slice(-4)}</span>{r.confirmedAt ? "" : " · not confirmed"}</span></span>
       </span>
       <span className="flex shrink-0 items-center gap-1">{children ?? <Icon name="check" size={16} className="text-positive" />}</span>
+    </div>
+  );
+}
+
+/** All of a saved recipient's details, for a check before it's used. */
+export function RecipientCard({ r }: { r: Recipient }) {
+  const d = destinationOf(r);
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-3"><Avatar name={r.name} size={40} /><div className="min-w-0"><div className="truncate text-[15px] font-semibold">{r.name}</div><div className="text-[12.5px] text-muted">Added {new Date(r.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</div></div></div>
+      <dl className="rows rounded-[12px] border rule text-[13.5px]">
+        <Detail k="Receives on">{d.name}</Detail>
+        <Detail k={tokensFor(r).length > 1 ? "Tokens" : "Token"}>{tokensFor(r).map((t) => TOKEN_NAME[t]).join(", ")}</Detail>
+        <Detail k="Network">{NETWORK}</Detail>
+      </dl>
+      <AddressBlock address={r.address} />
+    </div>
+  );
+}
+
+/** Edit a saved recipient: the name freely; the address only through a full re-confirmation. */
+export function RecipientEditor({ r, all, uses, onRename, onReplace, onClose }: { r: Recipient; all: Recipient[]; uses: { schedules: number; templates: number }; onRename(name: string): void; onReplace(next: Recipient): void; onClose(): void }) {
+  const [name, setName] = useState(r.name);
+  const [replacing, setReplacing] = useState(false);
+  if (replacing)
+    return (
+      <div className="space-y-2 px-4 py-3">
+        {(uses.schedules > 0 || uses.templates > 0) && <p className="callout callout-amber block text-[12.5px]">{uses.schedules ? `${uses.schedules} active schedule${uses.schedules === 1 ? "" : "s"}` : ""}{uses.schedules && uses.templates ? " and " : ""}{uses.templates ? `${uses.templates} template${uses.templates === 1 ? "" : "s"}` : ""} will send to the new address once you confirm it.</p>}
+        <AddRecipient existing={all.filter((x) => x.id !== r.id)} initialName={r.name} title={`New address for ${r.name}: where will they receive the money?`} onCancel={() => setReplacing(false)} onDone={onReplace} />
+      </div>
+    );
+  return (
+    <div className="space-y-3 px-4 py-3">
+      <RecipientCard r={r} />
+      <label className="block text-[12.5px] text-muted">Name<input className="input mt-1" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} /></label>
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
+        <button className="btn btn-ghost" onClick={() => setReplacing(true)}>Change address</button>
+        <button className="btn btn-primary" disabled={!name.trim()} onClick={() => { if (name.trim() !== r.name) onRename(name.trim()); onClose(); }}>Done</button>
+      </div>
     </div>
   );
 }

@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
-import { AddRecipient, RecipientRow } from "@/components/recipients";
+import { useEffect, useState } from "react";
+import { AddRecipient, RecipientEditor, RecipientRow } from "@/components/recipients";
+import { TemplatesManager } from "@/components/templates";
 import { Amount, Avatar, EmptyPanel, Icon, PageBar } from "@/components/ui";
 import { useStore } from "@/lib/db/store";
 import { date } from "@/lib/format";
@@ -11,7 +12,12 @@ import { describe, nextDate } from "@/lib/money/schedule";
 export default function Transfers() {
   const store = useStore();
   const { state, ready } = store;
-  const [tab, setTab] = useState<"schedules" | "recipients">("schedules");
+  const [tab, setTab] = useState<"schedules" | "recipients" | "templates">("schedules");
+  const [editingR, setEditingR] = useState<string | null>(null);
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get("tab");
+    if (t === "recipients" || t === "templates") setTab(t);
+  }, []);
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
   const [err, setErr] = useState<string>();
@@ -26,11 +32,14 @@ export default function Transfers() {
       <div className="mx-auto max-w-[760px] space-y-4 px-4 sm:px-6 lg:mx-0 lg:px-8">
         <div className="seg flex w-full sm:inline-flex sm:w-auto" role="tablist">
           <button role="tab" className="flex-1 sm:flex-none" aria-selected={tab === "schedules"} aria-pressed={tab === "schedules"} onClick={() => setTab("schedules")}>schedules<span className="count">{live.length}</span></button>
-          <button role="tab" className="flex-1 sm:flex-none" aria-selected={tab === "recipients"} aria-pressed={tab === "recipients"} onClick={() => setTab("recipients")}>saved recipients<span className="count">{state.recipients.length}</span></button>
+          <button role="tab" className="flex-1 sm:flex-none" aria-selected={tab === "recipients"} aria-pressed={tab === "recipients"} onClick={() => setTab("recipients")}>recipients<span className="count">{state.recipients.length}</span></button>
+          <button role="tab" className="flex-1 sm:flex-none" aria-selected={tab === "templates"} aria-pressed={tab === "templates"} onClick={() => setTab("templates")}>templates<span className="count">{state.templates.length}</span></button>
         </div>
         {err && <p className="callout callout-red block text-[13px]" role="alert">{err}</p>}
 
-        {tab === "schedules" ? (
+        {tab === "templates" ? (
+          <TemplatesManager store={store} />
+        ) : tab === "schedules" ? (
           !live.length ? (
             <section className="panel">
               <EmptyPanel icon="transfer" title="No transfers scheduled" action={<Link href="/transfers/new" className="btn btn-primary">Schedule a transfer</Link>}>Send money to family or anyone you&rsquo;ve saved, every week, every month or once, within limits you set.</EmptyPanel>
@@ -71,7 +80,18 @@ export default function Transfers() {
                 <ul className="rows">
                   {state.recipients.map((r) => (
                     <li key={r.id}>
+                      {editingR === r.id ? (
+                        <RecipientEditor
+                          r={r}
+                          all={state.recipients}
+                          uses={{ schedules: state.schedules.filter((x) => x.recipientId === r.id && (x.status === "active" || x.status === "paused")).length, templates: state.templates.filter((x) => x.recipientId === r.id).length }}
+                          onRename={(name) => store.upsertRecipient({ ...r, name })}
+                          onReplace={async (next) => { store.replaceRecipientAddress(r.id, { address: next.address, destination: next.destination, tokens: next.tokens }); setEditingR(null); await syncPolicy(store).catch((e) => setErr(`Saved here, but subscan's server couldn't be updated yet: ${(e as Error).message}. Transfers to the new address will be refused until it is.`)); }}
+                          onClose={() => setEditingR(null)}
+                        />
+                      ) : (
                       <RecipientRow r={r}>
+                        <button className="btn btn-quiet btn-sm" onClick={() => setEditingR(r.id)} aria-label={`Edit ${r.name}`}>Edit</button>
                         {removing === r.id ? (
                           <>
                             <button className="btn btn-danger btn-sm" onClick={async () => { store.removeRecipient(r.id); setRemoving(null); await syncPolicy(store).catch(() => {}); }}>Remove</button>
@@ -81,7 +101,8 @@ export default function Transfers() {
                           <button className="btn btn-quiet btn-sm" onClick={() => setRemoving(r.id)} aria-label={`Remove ${r.name}`}><Icon name="trash" size={16} /></button>
                         )}
                       </RecipientRow>
-                      {removing === r.id && state.schedules.some((s) => s.recipientId === r.id && (s.status === "active" || s.status === "paused")) && <p className="px-4 pb-2 text-[12.5px] text-amber">Their scheduled transfers will be cancelled.</p>}
+                      )}
+                      {removing === r.id && (state.schedules.some((s) => s.recipientId === r.id && (s.status === "active" || s.status === "paused")) || state.templates.some((t) => t.recipientId === r.id)) && <p className="px-4 pb-2 text-[12.5px] text-amber">Their scheduled transfers will be cancelled and their templates deleted.</p>}
                     </li>
                   ))}
                 </ul>

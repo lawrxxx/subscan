@@ -7,12 +7,15 @@ import { useStore } from "@/lib/db/store";
 import { date } from "@/lib/format";
 import { upcoming } from "@/lib/money/plan";
 import { ruleSummary } from "@/lib/money/rules";
-import { accessState, liveRate, readBalances } from "@/lib/money/runner";
+import { accessState, liveRate } from "@/lib/money/runner";
+import { walletBalances } from "@/lib/money/balances";
+import { alertText, showing } from "@/lib/money/alerts";
 import type { Balances } from "@/lib/money/rules";
 import { describe } from "@/lib/money/schedule";
 
 export default function Home() {
-  const { state, ready } = useStore();
+  const store = useStore();
+  const { state, ready } = store;
   const [bal, setBal] = useState<Balances | null>(null);
   const [rate, setRate] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -23,7 +26,7 @@ export default function Home() {
   useEffect(() => {
     if (!ready) return;
     let live = true;
-    Promise.all([readBalances(state), liveRate()]).then(([b, r]) => {
+    Promise.all([ap?.wallet ? walletBalances(ap.wallet) : Promise.resolve(null), liveRate()]).then(([b, r]) => {
       if (!live) return;
       setBal(b);
       setRate(r);
@@ -34,7 +37,7 @@ export default function Home() {
     };
     // Refresh when activity changes (a transfer or conversion just finished).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, ap?.sealedPolicy, state.activity.length, state.activity[0]?.status]);
+  }, [ready, ap?.wallet, state.activity.length, state.activity[0]?.status]);
 
   const next = useMemo(() => upcoming(state, today, 4), [state, today]);
   if (!ready) return null;
@@ -62,7 +65,7 @@ export default function Home() {
             <section className="rounded-[16px] bg-accent px-5 py-5 text-[#f6f2e9]">
               <div className="flex items-center justify-between text-[13px] text-[#f6f2e9]/80"><span>my money</span><Link href="/payment-wallet" className="inline-flex items-center gap-1 hover:text-white">payment wallet <Icon name="chev" size={14} /></Link></div>
               <div className="figure mt-2 text-[34px] sm:text-[38px]">{loading ? "…" : totalUsd !== null ? `≈ $${totalUsd.toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 })}` : bal ? "—" : "—"}</div>
-              <div className="mt-1 text-[12.5px] text-[#f6f2e9]/75">{bal ? (totalUsd !== null ? "total available, in US dollars at Textile's live rate" : "live rate unavailable; see each currency below") : access === "none" ? "give subscan access to see your balances here" : "balances unavailable right now"}</div>
+              <div className="mt-1 text-[12.5px] text-[#f6f2e9]/75">{bal ? (totalUsd !== null ? "total available, in US dollars at Textile's live indicative rate" : "live rate unavailable; see each currency below") : "balances unavailable right now"}</div>
               {bal && (
                 <div className="mt-4 grid grid-cols-2 gap-2">
                   {(["USDT", "cNGN"] as const).map((t) => (
@@ -118,7 +121,32 @@ export default function Home() {
             </section>
 
             <section>
-              <SectionHead title="active money rules" href="/rules" link="all rules" />
+              <SectionHead title="balance alerts" href="/money" link="manage" />
+              {showing(state.alerts).length > 0 && (
+                <ul className="mb-2.5 space-y-2">
+                  {showing(state.alerts).map((a) => (
+                    <li key={a.id} className="callout callout-amber">
+                      <span className="flex min-w-0 items-center gap-3"><span className="tile bg-surface text-amber"><Icon name="alert" size={17} /></span><span className="min-w-0"><span className="block font-semibold">{alertText(a)}</span><span className="block text-[12.5px] text-ink-2">Balance was {Number(a.triggeredBalance).toLocaleString("en-US")} when checked {new Date(a.triggeredAt!).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span></span></span>
+                      <button className="btn btn-quiet btn-sm shrink-0" onClick={() => store.upsertAlert({ ...a, seenAt: new Date().toISOString() })}>Dismiss</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="panel">
+                {!state.alerts.length ? (
+                  <p className="px-4 py-4 text-[13px] text-muted">No alerts. <Link href="/money" className="link">Add one</Link>, e.g. when naira falls below 5,000.</p>
+                ) : (
+                  <ul className="rows">
+                    {state.alerts.slice(0, 4).map((a) => (
+                      <li key={a.id} className="row min-h-0 py-2.5 text-[13.5px]"><span>{alertText(a)}</span><span className={`pill ${a.status === "paused" ? "" : a.triggeredAt ? "pill-amber" : "pill-green"}`}>{a.status === "paused" ? "Paused" : a.triggeredAt ? "Below" : "Watching"}</span></li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </section>
+
+            <section>
+              <SectionHead title="active money rules" href="/money" link="all rules" />
               <div className="panel">
                 {!activeRules.length ? (
                   <p className="px-4 py-4 text-[13px] text-muted">No active rules. <Link href="/rules/new" className="link">Add one</Link>.</p>

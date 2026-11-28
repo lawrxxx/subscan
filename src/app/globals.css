@@ -477,3 +477,11 @@
 .anim-rise { animation: rise-in 180ms ease-out; }
 .anim-fade { animation: fade-in 120ms ease-out; }
 @media (prefers-reduced-motion: reduce) { .anim-sheet, .anim-fade, .anim-rise { animation: none; } }
+
+/* Printing a receipt: only the receipt. */
+@media print {
+  aside, header, nav, .no-print { display: none !important; }
+  body, html { background: #fff; }
+  main { padding: 0 !important; }
+  .receipt { border: 0; }
+}

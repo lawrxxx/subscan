@@ -65,6 +65,14 @@ out("4. 1.5 USD₮ above the 1.2 USD₮ per-transfer cap refused", t3.status ===
 const c1 = await server.execute({ sealedPolicy: policy, wallet: W, request: { kind: "convert", key: key("c1"), sellToken: "USDT", buyToken: "cNGN", buyAmountAtomic: "1450000000", maxSellAtomic: "1100000" } });
 out("5. rule conversion USD₮ → 1,450 cNGN via Textile firm quote, one session tx", c1.status === "completed", { tx: c1.transactionHash, quote: c1.quote, tag: await tag(c1.transactionHash), refusals: c1.refusals, error: c1.error });
 
+// 5b. Manual conversion: firm quote preview, then execute exactly that sealed quote.
+const q = await server.quoteConversion({ sealedPolicy: policy, wallet: W, sellToken: "USDT", buyToken: "cNGN", sellAmountAtomic: "1010000" });
+out("5b. quote preview: firm Textile quote for the wallet (rate, fee, expiry)", q.ok, q.ok ? { quote: q.quote } : { error: q.error });
+if (q.ok) {
+  const c5 = await server.execute({ sealedPolicy: policy, wallet: W, request: { kind: "convert", key: key("c5"), sellToken: "USDT", buyToken: "cNGN", sealedQuote: q.sealedQuote } });
+  out("5c. confirm the previewed quote → completed, tagged", c5.status === "completed", { tx: c5.transactionHash, quote: c5.quote, tag: await tag(c5.transactionHash), refusals: c5.refusals, error: c5.error });
+}
+
 // 6. Rule max lower than the live quote → refused, nothing moves.
 const c2 = await server.execute({ sealedPolicy: policy, wallet: W, request: { kind: "convert", key: key("c2"), sellToken: "USDT", buyToken: "cNGN", buyAmountAtomic: "1450000000", maxSellAtomic: "500000" } });
 out("6. quote above the rule's max (0.5 USD₮) refused", c2.status === "refused" && !!(c2.refusals?.includes("over_rule_max") || c2.refusals?.includes("route_unavailable")), { refusals: c2.refusals, error: c2.error });

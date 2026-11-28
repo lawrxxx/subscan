@@ -3,7 +3,7 @@
 // schedules and the activity log. Persisted in this browser through a
 // StorageAdapter. Nothing is ever seeded: a new user starts empty.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { Activity, AppSettings, AppState, MoneyRule, PaymentWalletState, Recipient, TransferSchedule } from "../types";
+import type { Activity, AppSettings, AppState, BalanceAlert, MoneyRule, PaymentWalletState, Recipient, TransferSchedule, TransferTemplate } from "../types";
 import { EMPTY, migrate } from "./migrate";
 export { EMPTY, migrate };
 import { browserStorage, purgeLegacyKeys, USER_KEY, type StorageAdapter } from "./storage";
@@ -17,6 +17,12 @@ interface Store {
   setAutopilot(patch: Partial<PaymentWalletState> | null): void;
   upsertRecipient(r: Recipient): void;
   removeRecipient(id: string): void;
+  /** Change a recipient's address. Only after the user confirmed the new one; never automatic. */
+  replaceRecipientAddress(id: string, next: Pick<Recipient, "address" | "destination" | "tokens">): void;
+  upsertTemplate(t: TransferTemplate): void;
+  removeTemplate(id: string): void;
+  upsertAlert(a: BalanceAlert): void;
+  removeAlert(id: string): void;
   upsertRule(r: MoneyRule): void;
   removeRule(id: string): void;
   upsertSchedule(s: TransferSchedule): void;
@@ -92,9 +98,16 @@ export function StoreProvider({ children, adapter: given }: { children: ReactNod
           if (old?.confirmedAt && old.address.toLowerCase() !== r.address.toLowerCase()) return s;
           return { ...s, recipients: old ? s.recipients.map((x) => (x.id === r.id ? r : x)) : [...s.recipients, r] };
         }),
+      replaceRecipientAddress: (id, next) =>
+        commit((s) => ({ ...s, recipients: s.recipients.map((x) => (x.id === id ? { ...x, ...next, confirmedAt: new Date().toISOString() } : x)) })),
+      upsertTemplate: (t) => commit((s) => ({ ...s, templates: s.templates.some((x) => x.id === t.id) ? s.templates.map((x) => (x.id === t.id ? t : x)) : [...s.templates, t] })),
+      removeTemplate: (id) => commit((s) => ({ ...s, templates: s.templates.filter((x) => x.id !== id) })),
+      upsertAlert: (a) => commit((s) => ({ ...s, alerts: s.alerts.some((x) => x.id === a.id) ? s.alerts.map((x) => (x.id === a.id ? a : x)) : [...s.alerts, a] })),
+      removeAlert: (id) => commit((s) => ({ ...s, alerts: s.alerts.filter((x) => x.id !== id) })),
       removeRecipient: (id) =>
         commit((s) => ({
           ...s,
+          templates: s.templates.filter((x) => x.recipientId !== id),
           recipients: s.recipients.filter((x) => x.id !== id),
           schedules: s.schedules.map((x) => (x.recipientId === id && x.status !== "cancelled" && x.status !== "ended" ? { ...x, status: "cancelled", updatedAt: now() } : x)),
         })),

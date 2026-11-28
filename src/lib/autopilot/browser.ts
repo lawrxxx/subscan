@@ -142,7 +142,7 @@ export function updatePolicy(sealedPolicy: string, wallet: `0x${string}`, patch:
 
 export type ExecuteRequest =
   | { kind: "transfer"; key: string; token: TokenSymbol; amountAtomic: string; recipient: `0x${string}` }
-  | { kind: "convert"; key: string; sellToken: TokenSymbol; buyToken: TokenSymbol; buyAmountAtomic?: string; sellAmountAtomic?: string; maxSellAtomic?: string };
+  | { kind: "convert"; key: string; sellToken: TokenSymbol; buyToken: TokenSymbol; buyAmountAtomic?: string; sellAmountAtomic?: string; maxSellAtomic?: string; sealedQuote?: string };
 
 export interface ExecuteResponse {
   ok: boolean;
@@ -157,6 +157,14 @@ export interface ExecuteResponse {
 
 export function execute(sealedPolicy: string, wallet: `0x${string}`, request: ExecuteRequest) {
   return api<ExecuteResponse>({ action: "execute", sealedPolicy, wallet, request });
+}
+
+export type QuoteView = NonNullable<ExecuteResponse["quote"]>;
+export type QuoteResponse = { ok: true; quote: QuoteView; sealedQuote: string } | { ok: false; error: string };
+
+/** A firm Textile quote for the payment wallet. Signs nothing, moves nothing. */
+export function quoteConversion(sealedPolicy: string, wallet: `0x${string}`, req: { sellToken: TokenSymbol; buyToken: TokenSymbol; sellAmountAtomic: string }) {
+  return api<QuoteResponse>({ action: "quote", sealedPolicy, wallet, ...req });
 }
 
 export { formatUnits, parseUnits };

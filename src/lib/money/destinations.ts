@@ -42,15 +42,6 @@ export const DESTINATIONS: Destination[] = [
     source: { label: "Celo docs: MiniPay holds USDm, USDC and USD₮", url: "https://docs.celo.org/build-on-celo/build-on-minipay/overview" },
   },
   {
-    id: "busha",
-    name: "Busha",
-    kind: "exchange",
-    tokens: [],
-    steps: [],
-    unavailable: "Busha's published deposit networks don't include Celo for USD₮, and cNGN deposits on Celo aren't confirmed. Choose another Celo wallet instead.",
-    source: { label: "Busha supported currencies", url: "https://docs.busha.io/guide/reference/supported-currencies" },
-  },
-  {
     id: "celo_wallet",
     name: "Another Celo wallet",
     kind: "wallet",
@@ -60,7 +51,7 @@ export const DESTINATIONS: Destination[] = [
   },
 ];
 
-export const destinationOf = (r: Pick<Recipient, "destination">) => DESTINATIONS.find((d) => d.id === (r.destination ?? "celo_wallet"))!;
+export const destinationOf = (r: Pick<Recipient, "destination">) => DESTINATIONS.find((d) => d.id === r.destination) ?? DESTINATIONS.find((d) => d.id === "celo_wallet")!;
 
 /** Tokens a recipient can receive: what was saved with them, else what their destination allows. */
 export function tokensFor(r: Pick<Recipient, "destination" | "tokens">): TokenSymbol[] {

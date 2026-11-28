@@ -10,10 +10,10 @@ test("Quidax: USD₮ on Celo only, never cNGN", () => {
   assert.deepEqual(by("quidax").tokens, ["USDT"]);
   assert.match(by("quidax").steps.join(" "), /Deposits.*USDT.*Celo as the network.*paste/);
 });
-test("MiniPay: USD₮ only; Busha: not offered on Celo; another Celo wallet: both", () => {
+test("MiniPay: USD₮ only; Busha removed; another Celo wallet: both", () => {
   assert.deepEqual(by("minipay").tokens, ["USDT"]);
-  assert.deepEqual(by("busha").tokens, []);
-  assert.ok(by("busha").unavailable);
+  assert.equal(DESTINATIONS.find((d) => (d.id as string) === "busha"), undefined);
+  assert.deepEqual(DESTINATIONS.map((d) => d.id), ["quidax", "minipay", "celo_wallet"]);
   assert.deepEqual(by("celo_wallet").tokens, ["USDT", "cNGN"]);
   assert.match(WARNING, /permanent loss/);
 });
@@ -32,7 +32,7 @@ test("addresses are checked, never changed", () => {
 });
 test("the planner blocks a token the recipient's destination doesn't accept", () => {
   const T = "2026-11-01T00:00:00Z";
-  const s: AppState = { version: 2, settings: { payGasInUsdt: false }, rules: [], activity: [],
+  const s: AppState = { version: 2, settings: { payGasInUsdt: false }, rules: [], activity: [], templates: [], alerts: [],
     recipients: [{ id: "r1", name: "Ada", address: "0x044d4b5c1a7b247d9c03e192e88c91d260f669c8", createdAt: T, confirmedAt: T, destination: "quidax", tokens: ["USDT"] }],
     schedules: [{ id: "s1", recipientId: "r1", token: "cNGN", amount: "5000", frequency: "once", firstDate: "2026-12-01", status: "active", createdAt: T, updatedAt: T }] };
   const st = plan(s, { today: "2026-12-01", nowMs: Date.parse("2026-12-01T10:00:00Z"), balances: null, ngnPerUsd: null });

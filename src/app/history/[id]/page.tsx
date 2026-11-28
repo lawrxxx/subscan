@@ -2,10 +2,9 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { HashLink } from "@/components/bits";
 import { Missing } from "@/components/empty";
-import { AddressBlock } from "@/components/recipients";
-import { Amount, Icon, PageBar, StatusPill } from "@/components/ui";
+import { Receipt } from "@/components/receipt";
+import { Icon, PageBar } from "@/components/ui";
 import { useStore } from "@/lib/db/store";
 import { date } from "@/lib/format";
 import { approve, canRetry, cancel, retry } from "@/lib/money/actions";
@@ -40,42 +39,28 @@ export default function ActivityDetail() {
   return (
     <div className="mx-auto max-w-[680px] lg:mx-0">
       <div className="px-4 pt-4 text-[13px] sm:px-6 lg:px-8 lg:pt-8"><Link href="/history" className="inline-flex items-center gap-1 text-muted hover:text-ink"><Icon name="back" size={15} />activity</Link></div>
-      <PageBar title={<span>{a.kind === "conversion" ? "Conversion" : `Transfer to ${a.recipientName ?? "recipient"}`}</span>} sub={when(a.createdAt)} />
+      <div className="no-print"><PageBar title={<span>{a.kind === "conversion" ? "Conversion" : `Transfer to ${a.recipientName ?? "recipient"}`}</span>} sub={when(a.createdAt)} /></div>
       <div className="space-y-4 px-4 pb-10 sm:px-6 lg:px-8">
-        <section className="panel">
-          <div className="flex items-start justify-between gap-3 px-4 py-4">
-            <div>
-              {a.kind === "conversion" ? (
-                <>
-                  <div className="text-[13px] text-muted">{a.status === "completed" ? "Converted" : "Convert"}</div>
-                  <div className="figure mt-1 text-[22px]">{a.amount ? <Amount value={a.amount} token={a.token} /> : <span>{a.token === "USDT" ? "USD₮" : "cNGN"}</span>} <span className="text-muted">→</span> {a.toAmount ? <Amount value={a.toAmount} token={a.toToken!} /> : <span>{a.toToken === "USDT" ? "USD₮" : "cNGN"}</span>}</div>
-                </>
-              ) : (
-                <Amount value={a.amount} token={a.token} className="figure block text-[28px]" />
-              )}
-            </div>
-            <StatusPill status={a.status} />
-          </div>
-          {a.note && <p className="border-t rule px-4 py-3 text-[13.5px] text-ink-2">{a.note}</p>}
-          {(a.error || a.refusals?.length) && (
-            <div className="border-t rule bg-alert-wash/60 px-4 py-3 text-[13.5px]">
-              {a.refusals?.map((r) => <p key={r}>{r}</p>)}
-              {a.error && <p className="text-ink-2">{a.error}</p>}
-              <p className="mt-1 text-[12.5px] text-muted">{a.txHash ? "" : "Nothing left your payment wallet."}</p>
-            </div>
-          )}
-          <dl className="rows border-t rule text-[13.5px]">
-            {a.occurrence && <Row k="For the transfer due">{date(a.occurrence)}</Row>}
-            {a.scheduleId && <Row k="Schedule"><Link href={`/transfers/${a.scheduleId}`} className="link">See schedule</Link></Row>}
-            {rule && <Row k="Money rule"><Link href={`/rules/${rule.id}`} className="link">{rule.name}</Link></Row>}
-            {a.fee && <Row k="Textile FX fee"><Amount value={a.fee} token={a.token} /></Row>}
-            {a.rfqId && <Row k="Quote reference"><span className="font-mono text-[12px]">{a.rfqId}</span></Row>}
-            {a.txHash && <Row k="Transaction"><HashLink hash={a.txHash} /></Row>}
-            {a.txHash && <Row k="Checked on Celo">{a.verifiedAt ? <span className="text-positive">Yes, {when(a.verifiedAt)}</span> : a.status === "processing" ? "Waiting for confirmation" : "—"}</Row>}
-            <Row k="Last update">{when(a.updatedAt)}</Row>
-          </dl>
-          {a.recipient && <div className="border-t rule px-4 py-3"><div className="mb-1.5 text-[12.5px] text-muted">Sent to</div><AddressBlock address={a.recipient} /></div>}
-        </section>
+        <Receipt a={a} wallet={state.autopilot?.wallet} recipient={state.recipients.find((r) => r.address.toLowerCase() === a.recipient?.toLowerCase())} />
+        {(a.note || a.error || a.refusals?.length || a.occurrence || a.scheduleId || rule || a.rfqId) && (
+          <section className="panel no-print">
+            {a.note && <p className="px-4 py-3 text-[13.5px] text-ink-2">{a.note}</p>}
+            {(a.error || a.refusals?.length) && (
+              <div className={`${a.note ? "border-t rule " : ""}bg-alert-wash/60 px-4 py-3 text-[13.5px]`}>
+                {a.refusals?.map((r) => <p key={r}>{r}</p>)}
+                {a.error && <p className="text-ink-2">{a.error}</p>}
+                {!a.txHash && <p className="mt-1 text-[12.5px] text-muted">Nothing left your payment wallet.</p>}
+              </div>
+            )}
+            <dl className="rows border-t rule text-[13.5px] first:border-t-0">
+              {a.occurrence && <Row k="For the transfer due">{date(a.occurrence)}</Row>}
+              {a.scheduleId && <Row k="Schedule"><Link href={`/transfers/${a.scheduleId}`} className="link">See schedule</Link></Row>}
+              {rule && <Row k="Money rule"><Link href={`/rules/${rule.id}`} className="link">{rule.name}</Link></Row>}
+              {a.rfqId && <Row k="Textile quote reference"><span className="font-mono text-[12px]">{a.rfqId}</span></Row>}
+              <Row k="Last update">{when(a.updatedAt)}</Row>
+            </dl>
+          </section>
+        )}
 
         {err && <p className="callout callout-red block text-[13px]" role="alert">{err}</p>}
         {a.status === "awaiting_approval" && (

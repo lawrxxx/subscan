@@ -47,10 +47,11 @@ export async function readBalances(s: AppState): Promise<Balances | null> {
   return { USDT: Number(human(st.balances.USDT, "USDT")), cNGN: Number(human(st.balances.cNGN, "cNGN")) };
 }
 
-function requestFor(a: Activity, extra?: { maxSell?: number; buyAmount?: number; sellAmount?: number }): ExecuteRequest {
+function requestFor(a: Activity, extra?: Sizing): ExecuteRequest {
   if (a.kind === "transfer") return { kind: "transfer", key: a.key, token: a.token, amountAtomic: atomicOf(a.amount, a.token), recipient: a.recipient! };
   const buy = a.toToken!;
   const r: ExecuteRequest = { kind: "convert", key: a.key, sellToken: a.token, buyToken: buy };
+  if (extra?.sealedQuote) return { ...r, sealedQuote: extra.sealedQuote };
   if (extra?.buyAmount) r.buyAmountAtomic = atomicOf(extra.buyAmount, buy);
   else r.sellAmountAtomic = atomicOf(extra?.sellAmount ?? a.amount, a.token);
   if (extra?.maxSell) r.maxSellAtomic = atomicOf(extra.maxSell, a.token);
@@ -61,7 +62,15 @@ function requestFor(a: Activity, extra?: { maxSell?: number; buyAmount?: number;
  * Send one movement through the payment wallet and record the outcome.
  * The record is saved as "processing" before the request leaves the browser.
  */
-export async function runActivity(store: StoreApi, a: Activity, sizing?: { maxSell?: number; buyAmount?: number; sellAmount?: number }): Promise<Activity> {
+export interface Sizing {
+  maxSell?: number;
+  buyAmount?: number;
+  sellAmount?: number;
+  /** A reviewed firm quote: execute exactly this one. */
+  sealedQuote?: string;
+}
+
+export async function runActivity(store: StoreApi, a: Activity, sizing?: Sizing): Promise<Activity> {
   const s = store.get();
   const ap = s.autopilot;
   const access = accessState(s);

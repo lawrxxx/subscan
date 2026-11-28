@@ -139,7 +139,7 @@ const inFlight = new Set<string>();
 
 export type ExecuteRequest =
   | { kind: "transfer"; key: string; token: TokenSymbol; amountAtomic: string; recipient: `0x${string}` }
-  | { kind: "convert"; key: string; sellToken: TokenSymbol; buyToken: TokenSymbol; buyAmountAtomic?: string; sellAmountAtomic?: string; maxSellAtomic?: string };
+  | { kind: "convert"; key: string; sellToken: TokenSymbol; buyToken: TokenSymbol; buyAmountAtomic?: string; sellAmountAtomic?: string; maxSellAtomic?: string; sealedQuote?: string };
 
 export interface ExecuteResult {
   ok: boolean;
@@ -194,6 +194,30 @@ async function firmQuote(req: Extract<ExecuteRequest, { kind: "convert" }>, sess
   }
 }
 
+interface SealedQuote {
+  v: 1;
+  kind: "quote";
+  sellToken: TokenSymbol;
+  buyToken: TokenSymbol;
+  firm: FirmQuote;
+}
+
+const display = (q: FirmQuote, sellToken: TokenSymbol, buyToken: TokenSymbol): NonNullable<ExecuteResult["quote"]> => ({ rfqId: q.rfqId, sellToken, buyToken, sellAmount: q.quote!.sellAmount, buyAmount: q.quote!.buyAmount, takerPays: q.quote!.takerPays, feeAmount: q.quote!.feeAmount, expiresAt: q.quote!.expiresAt });
+
+/**
+ * A firm Textile quote for the payment wallet, for the user to review before
+ * converting. The quote (with Textile's transaction and claim token) is sealed so
+ * the browser can't alter it; execute() runs exactly this quote or nothing.
+ */
+export async function quoteConversion(input: { sealedPolicy: string; wallet: `0x${string}`; sellToken: TokenSymbol; buyToken: TokenSymbol; sellAmountAtomic?: string; buyAmountAtomic?: string }) {
+  const { policy, session } = openPolicy(input.sealedPolicy, input.wallet);
+  if (input.sellToken === "cNGN" && (policy.templateVersion ?? 1) < 2) return { ok: false as const, error: "Your current access can't convert naira to dollars. Renew access in Settings → Payment wallet." };
+  const got = await firmQuote({ kind: "convert", key: "quote", sellToken: input.sellToken, buyToken: input.buyToken, sellAmountAtomic: input.sellAmountAtomic, buyAmountAtomic: input.buyAmountAtomic }, session, input.wallet);
+  if (!got.quote) return { ok: false as const, error: got.error ?? "Textile FX has no quote for this right now." };
+  const sealed = seal({ v: 1, kind: "quote", sellToken: input.sellToken, buyToken: input.buyToken, firm: got.quote } satisfies SealedQuote, input.wallet.toLowerCase());
+  return { ok: true as const, quote: display(got.quote, input.sellToken, input.buyToken), sealedQuote: sealed };
+}
+
 /**
  * Run one movement the user's rules call for, inside their granted access:
  * check everything → (Textile firm quote for a conversion) → one Altana batch →
@@ -214,14 +238,19 @@ export async function execute(input: { sealedPolicy: string; wallet: `0x${string
     calls.push({ to: TOKENS[req.token].address, data: encodeFunctionData({ abi: erc20Abi, functionName: "transfer", args: [req.recipient, amount] }), value: 0n });
   } else {
     const templateOk = req.sellToken === "USDT" || (policy.templateVersion ?? 1) >= 2;
-    const got = templateOk ? await firmQuote(req, session, input.wallet) : {};
+    let got: { quote?: FirmQuote; error?: string } = {};
+    if (templateOk && req.sealedQuote) {
+      const q = unseal<SealedQuote>(req.sealedQuote, input.wallet.toLowerCase());
+      if (q.kind !== "quote" || q.sellToken !== req.sellToken || q.buyToken !== req.buyToken) return { ok: false, status: "failed", error: "That quote doesn't match this conversion. Nothing was sent.", key: req.key };
+      got = { quote: q.firm };
+    } else if (templateOk) got = await firmQuote(req, session, input.wallet);
     firm = got.quote;
     const sellAmount = firm?.quote ? BigInt(firm.quote.takerPays) : BigInt(req.sellAmountAtomic ?? "0") || 1n;
-    if (firm?.quote) quoteOut = { rfqId: firm.rfqId, sellToken: req.sellToken, buyToken: req.buyToken, sellAmount: firm.quote.sellAmount, buyAmount: firm.quote.buyAmount, takerPays: firm.quote.takerPays, feeAmount: firm.quote.feeAmount, expiresAt: firm.quote.expiresAt };
+    if (firm?.quote) quoteOut = display(firm, req.sellToken, req.buyToken);
     const refusals = checkConversion({ sellToken: req.sellToken, sellAmount, routeOk: !!firm?.quote, templateOk }, ctx);
     if (req.maxSellAtomic && sellAmount > BigInt(req.maxSellAtomic)) refusals.push("over_rule_max");
     if (refusals.length) return { ok: false, status: "refused", refusals, quote: quoteOut, error: got.error, key: req.key };
-    if (Date.now() >= Date.parse(firm!.quote!.expiresAt)) return { ok: false, status: "failed", quote: quoteOut, error: "The conversion quote expired before it could be used. Nothing was sent.", key: req.key };
+    if (Date.now() >= Date.parse(firm!.quote!.expiresAt)) return { ok: false, status: "failed", quote: quoteOut, error: "The quote expired before it could be used. Nothing was sent. Get a new quote.", key: req.key };
     calls.push({ to: TOKENS[req.sellToken].address, data: encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [TEXTILE.reactor, BigInt(firm!.quote!.takerPays)] }), value: 0n });
     const swap = firm!.transactions!.swap;
     calls.push({ to: swap.to, data: swap.data, value: BigInt(swap.value) });

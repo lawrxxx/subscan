@@ -62,10 +62,16 @@ format and checksum, and confirmed with name, destination, token and network bef
 | --- | --- | --- | --- |
 | Quidax | ✓ | ✗ (not listed) | Quidax developer docs, supported crypto assets: USDT · Celo network |
 | MiniPay | ✓ | ✗ (not confirmed) | Celo docs: MiniPay holds USDm, USDC and USD₮ |
-| Busha | ✗ | ✗ | Busha docs list USDT on Tron, Ethereum, BSC, Polygon (and Plasma); no Celo. Shown, not selectable |
 | Another Celo wallet | ✓ | ✓ | Any Celo address holds both; the user checks their app shows the token |
 
 The planner also blocks a scheduled token the recipient's destination doesn't accept.
+
+## 3a. Templates, conversion preview, alerts and receipts
+
+* **Transfer templates** prefill a transfer (recipient check → amount → when → review); they never send on their own.
+* **Conversion preview** (Money → Convert): the server requests a firm Textile quote for the payment wallet and returns it sealed (AES-256-GCM); the user sees amount sent, amount received, the quote's rate, Textile's fee and a countdown to expiry; *Confirm* executes exactly that quote or nothing. Expired quotes can't be confirmed; when Textile gives no quote its reason is shown, and the indicative rate is labelled as not a quote.
+* **Balance alerts** read balances straight from Celo when subscan is open (on open, then every minute). An alert shows once, stays quiet after dismissing, and re-arms when the balance rises above again. In-app only.
+* **Receipts** only for transactions whose receipt the browser re-read on Celo with the expected token transfer: copy hash, Celoscan link, download (.txt), print or save as PDF, share where the browser supports it. Pending and failed ones show their status, no receipt.
 
 ## 3b. Limitations (stated in the product)
 

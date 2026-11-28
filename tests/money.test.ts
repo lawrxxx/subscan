@@ -9,7 +9,7 @@ const T = "2026-11-01T00:00:00.000Z";
 const mum: Recipient = { id: "r1", name: "Mum", address: "0x1111111111111111111111111111111111111111", createdAt: T, confirmedAt: T };
 const sched = (p: Partial<TransferSchedule> = {}): TransferSchedule => ({ id: "s1", recipientId: "r1", token: "cNGN", amount: "5000", frequency: "monthly", firstDate: "2026-11-01", status: "active", createdAt: T, updatedAt: T, ...p });
 const rule = (p: Partial<MoneyRule>): MoneyRule => ({ id: "x1", name: "r", kind: "keep_min", token: "cNGN", amount: "50000", status: "active", createdAt: T, updatedAt: T, ...p });
-const state = (p: Partial<AppState> = {}): AppState => ({ version: 2, settings: { payGasInUsdt: false }, recipients: [mum], rules: [], schedules: [], activity: [], ...p });
+const state = (p: Partial<AppState> = {}): AppState => ({ version: 2, settings: { payGasInUsdt: false }, recipients: [mum], rules: [], schedules: [], activity: [], templates: [], alerts: [], ...p });
 const act = (p: Partial<Activity>): Activity => ({ id: "a" + Math.random(), kind: "transfer", status: "completed", createdAt: T, updatedAt: T, key: "k", token: "cNGN", amount: "5000", ...p });
 const NOW = Date.parse("2026-12-01T10:00:00Z");
 

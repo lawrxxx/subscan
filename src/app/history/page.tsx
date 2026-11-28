@@ -21,20 +21,33 @@ const FILTERS: { id: "all" | "scheduled" | ActivityStatus; label: string }[] = [
 export default function History() {
   const { state, ready } = useStore();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all");
+  const [type, setType] = useState<"all" | "transfer" | "conversion">("all");
+  const [q, setQ] = useState("");
   useEffect(() => {
-    const f = new URLSearchParams(window.location.search).get("filter");
+    const p = new URLSearchParams(window.location.search);
+    const f = p.get("filter");
     if (f && FILTERS.some((x) => x.id === f)) setFilter(f as never);
+    const t = p.get("type");
+    if (t === "transfer" || t === "conversion") setType(t);
   }, []);
   const today = new Date().toISOString().slice(0, 10);
   const next = useMemo(() => upcoming(state, today, 20).filter((u) => u.schedule.status === "active"), [state, today]);
   if (!ready) return null;
-  const items = filter === "all" ? state.activity : filter === "scheduled" ? [] : state.activity.filter((a) => a.status === filter);
-  const count = (id: string) => (id === "all" ? state.activity.length : id === "scheduled" ? next.length : state.activity.filter((a) => a.status === id).length);
+  const needle = q.trim().toLowerCase();
+  const pool = state.activity.filter((a) => (type === "all" || a.kind === type) && (!needle || [a.recipientName, a.recipient, a.txHash, a.amount, a.toAmount, a.token, a.toToken, a.kind].some((v) => v?.toLowerCase().includes(needle))));
+  const items = filter === "all" ? pool : filter === "scheduled" ? [] : pool.filter((a) => a.status === filter);
+  const count = (id: string) => (id === "all" ? pool.length : id === "scheduled" ? next.length : pool.filter((a) => a.status === id).length);
 
   return (
     <div>
-      <PageBar title="activity" sub="every transfer and conversion, and what happened" />
+      <PageBar title="activity" sub="every transfer and conversion, with receipts" />
       <div className="mx-auto max-w-[760px] space-y-4 px-4 sm:px-6 lg:mx-0 lg:px-8">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <div className="seg shrink-0" role="group" aria-label="Type">
+            {([["all", "all"], ["transfer", "transfers"], ["conversion", "conversions"]] as const).map(([id, label]) => <button key={id} aria-pressed={type === id} onClick={() => setType(id)}>{label}</button>)}
+          </div>
+          <input className="input rounded-full" placeholder="Search name, address, amount or hash" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search activity" />
+        </div>
         <div className="tabs" role="tablist" aria-label="Filter">
           {FILTERS.map((f) => (count(f.id) > 0 || f.id === "all" || f.id === filter) && (
             <button key={f.id} role="tab" aria-selected={filter === f.id} onClick={() => setFilter(f.id)}>{f.label}<span className="count">{count(f.id)}</span></button>
