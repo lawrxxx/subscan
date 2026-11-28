@@ -1,0 +1,40 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Cap,Inter Medium,42,&H00292D29,&H00292D29,&H00DCE7EC,&H00DCE7EC,0,0,0,0,100,100,0,0,1,0,0,2,160,160,66,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.75,0:00:04.60,Cap,,0,0,0,,Managing digital money can get a little complicated.
+Dialogue: 0,0:00:04.93,0:00:07.24,Cap,,0,0,0,,Especially when you're moving between
+Dialogue: 0,0:00:07.24,0:00:09.55,Cap,,0,0,0,,different wallets, tokens and people.
+Dialogue: 0,0:00:09.81,0:00:13.14,Cap,,0,0,0,,subscan is a quieter way to keep track of it all.
+Dialogue: 0,0:00:13.95,0:00:16.95,Cap,,0,0,0,,Home shows your payment wallet at a glance.
+Dialogue: 0,0:00:17.22,0:00:20.71,Cap,,0,0,0,,Your US dollars and your naira, side by side.
+Dialogue: 0,0:00:20.99,0:00:24.84,Cap,,0,0,0,,Below that, the transfers you've planned, the rules you've set…
+Dialogue: 0,0:00:24.84,0:00:27.18,Cap,,0,0,0,,…and anything that needs your attention.
+Dialogue: 0,0:00:27.95,0:00:32.53,Cap,,0,0,0,,To move between dollars and naira, subscan uses Textile.
+Dialogue: 0,0:00:33.36,0:00:36.07,Cap,,0,0,0,,You choose the direction, enter an amount,
+Dialogue: 0,0:00:36.07,0:00:38.13,Cap,,0,0,0,,and see today's indicative rate.
+Dialogue: 0,0:00:38.57,0:00:42.95,Cap,,0,0,0,,Before anything moves, Textile gives you a firm quote to review.
+Dialogue: 0,0:00:43.27,0:00:45.90,Cap,,0,0,0,,And every conversion that goes through
+Dialogue: 0,0:00:45.90,0:00:48.11,Cap,,0,0,0,,gets a receipt, checked on Celo.
+Dialogue: 0,0:00:49.15,0:00:52.50,Cap,,0,0,0,,Sending money starts with the people you trust.
+Dialogue: 0,0:00:52.82,0:00:54.94,Cap,,0,0,0,,Choose where they receive it:
+Dialogue: 0,0:00:54.94,0:00:57.57,Cap,,0,0,0,,Quidax, MiniPay, or any Celo wallet.
+Dialogue: 0,0:00:57.93,0:01:00.52,Cap,,0,0,0,,subscan shows you where to find the address,
+Dialogue: 0,0:01:00.52,0:01:03.05,Cap,,0,0,0,,and asks you to check it before it's saved.
+Dialogue: 0,0:01:03.16,0:01:05.99,Cap,,0,0,0,,Then you decide how much, and when.
+Dialogue: 0,0:01:08.83,0:01:12.19,Cap,,0,0,0,,Behind the scenes, three parts work together.
+Dialogue: 0,0:01:12.93,0:01:16.11,Cap,,0,0,0,,subscan keeps your plans and your rules.
+Dialogue: 0,0:01:16.45,0:01:18.81,Cap,,0,0,0,,Textile handles the conversions.
+Dialogue: 0,0:01:19.08,0:01:21.89,Cap,,0,0,0,,And Altana gives your wallet clear limits,
+Dialogue: 0,0:01:21.89,0:01:24.83,Cap,,0,0,0,,so nothing moves beyond what you've allowed.
+Dialogue: 0,0:01:25.13,0:01:28.26,Cap,,0,0,0,,Less time figuring out how to move your money.
+Dialogue: 0,0:01:28.55,0:01:31.28,Cap,,0,0,0,,More clarity over where it goes.

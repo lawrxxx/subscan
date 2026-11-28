@@ -23,3 +23,10 @@ To show a genuine quote preview, fund the demo wallet `0xCf1242929b1ABFC9264c7B6
 ```
 cd demo-video/work && NODE_USE_ENV_PROXY=1 node record.cjs && python3 build.py
 ```
+
+## X (Twitter) cut
+
+`subscan-x-demo.mp4` is a re-edit of the same footage, voiceover and music for X: 1920×1080, H.264/AAC, 30 fps, 94.7 s.
+It has a consistent framed layout, a caption band and blurred wallet addresses.
+See `x-edit-report.md` for what changed and `x-script.md` for the final script.
+Thumbnails: `subscan-x-thumbnail.png` and `subscan-x-thumbnail-1920.png`. Build: `work/x/build_x.py`.

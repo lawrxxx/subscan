@@ -1,0 +1,107 @@
+1
+00:00:00,750 --> 00:00:04,601
+Managing digital money can get a little complicated.
+
+2
+00:00:04,926 --> 00:00:07,239
+Especially when you're moving between
+
+3
+00:00:07,239 --> 00:00:09,553
+different wallets, tokens and people.
+
+4
+00:00:09,810 --> 00:00:13,140
+subscan is a quieter way to keep track of it all.
+
+5
+00:00:13,950 --> 00:00:16,951
+Home shows your payment wallet at a glance.
+
+6
+00:00:17,219 --> 00:00:20,711
+Your US dollars and your naira, side by side.
+
+7
+00:00:20,988 --> 00:00:24,843
+Below that, the transfers you've planned, the rules you've set…
+
+8
+00:00:24,844 --> 00:00:27,176
+…and anything that needs your attention.
+
+9
+00:00:27,950 --> 00:00:32,529
+To move between dollars and naira, subscan uses Textile.
+
+10
+00:00:33,356 --> 00:00:36,067
+You choose the direction, enter an amount,
+
+11
+00:00:36,067 --> 00:00:38,132
+and see today's indicative rate.
+
+12
+00:00:38,573 --> 00:00:42,954
+Before anything moves, Textile gives you a firm quote to review.
+
+13
+00:00:43,271 --> 00:00:45,898
+And every conversion that goes through
+
+14
+00:00:45,898 --> 00:00:48,110
+gets a receipt, checked on Celo.
+
+15
+00:00:49,150 --> 00:00:52,500
+Sending money starts with the people you trust.
+
+16
+00:00:52,821 --> 00:00:54,939
+Choose where they receive it:
+
+17
+00:00:54,939 --> 00:00:57,569
+Quidax, MiniPay, or any Celo wallet.
+
+18
+00:00:57,935 --> 00:01:00,520
+subscan shows you where to find the address,
+
+19
+00:01:00,520 --> 00:01:03,045
+and asks you to check it before it's saved.
+
+20
+00:01:03,159 --> 00:01:05,992
+Then you decide how much, and when.
+
+21
+00:01:08,830 --> 00:01:12,191
+Behind the scenes, three parts work together.
+
+22
+00:01:12,930 --> 00:01:16,106
+subscan keeps your plans and your rules.
+
+23
+00:01:16,455 --> 00:01:18,808
+Textile handles the conversions.
+
+24
+00:01:19,076 --> 00:01:21,885
+And Altana gives your wallet clear limits,
+
+25
+00:01:21,885 --> 00:01:24,827
+so nothing moves beyond what you've allowed.
+
+26
+00:01:25,130 --> 00:01:28,261
+Less time figuring out how to move your money.
+
+27
+00:01:28,552 --> 00:01:31,279
+More clarity over where it goes.
