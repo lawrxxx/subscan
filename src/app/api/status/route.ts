@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { ASSIGNED_MATCHES_REPO, ATTRIBUTION_CODES, REPO_CODE } from "@/lib/celo/attribution";
 import { createPublicClient, http } from "viem";
-import { CHAIN, RPC_URL } from "@/lib/celo/config";
+import { CHAIN, RPC_URL, SUBSCAN_AGENT } from "@/lib/celo/config";
 import { indicativeUsdNgn } from "@/lib/textile/rate";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +16,7 @@ export async function GET() {
       agent: { engine: "rules", wallet: "altana", autopilot: !!process.env.AUTOPILOT_SEAL_KEY },
       storage: "browser",
       attribution: { app: "subscan", codes: ATTRIBUTION_CODES, assigned: true, repoCode: REPO_CODE, assignedMatchesRepo: ASSIGNED_MATCHES_REPO },
-      erc8004AgentId: process.env.ERC8004_AGENT_ID ?? null,
+      erc8004AgentId: SUBSCAN_AGENT.id,
     },
   });
 }

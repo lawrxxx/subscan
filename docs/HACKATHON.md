@@ -13,6 +13,8 @@ USD₮ ↔ cNGN at firm quotes.
 
 Tracks entered: **Stablecoin Corridors (Textile FX)** and **Altana Smart Agentic Wallets**.
 
+ERC-8004 identity: **agent #10158** on the Identity Registry (`0x8004A169…a432`, Celo mainnet), registered in [`0x33fc6357…`](https://celoscan.io/tx/0x33fc63579d82ab6f25cbd4b2b668a8eec723e8a57bd54b754d7475ddc5f05792); agent card at `/api/erc8004`.
+
 ## 1. How it works
 
 ```
@@ -87,7 +89,7 @@ The planner also blocks a scheduled token the recipient's destination doesn't ac
 | --- | --- | --- |
 | `AUTOPILOT_SEAL_KEY` | required | 32+ character random password (or 64 hex). Server only. Set |
 | `TEXTILE_API_KEY` | optional | Mainnet partner key (`tx_live_`). Not set: only a testnet key exists |
-| `ERC8004_AGENT_ID` | recommended | subscan's own agent id |
+| `ERC8004_AGENT_ID` | optional | Overrides subscan's agent id (default 10158, set in code) |
 
 ## 5. Verified transaction evidence
 

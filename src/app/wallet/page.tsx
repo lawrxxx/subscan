@@ -1,10 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { parseEventLogs, encodeFunctionData } from "viem";
-import { addressUrl, CHAIN_ID, ERC8004, ERC8004_IDENTITY_ABI, TEXTILE, TOKENS } from "@/lib/celo/config";
+import { addressUrl, CHAIN_ID, ERC8004, SUBSCAN_AGENT, TEXTILE, TOKENS } from "@/lib/celo/config";
 import { ATTRIBUTION_CODES } from "@/lib/celo/attribution";
-import { publicClient, sendTx, waitForReceipt } from "@/lib/celo/wallet";
 import { useStore } from "@/lib/db/store";
 import { shortHash } from "@/lib/format";
 import { HashLink } from "@/components/bits";
@@ -28,34 +26,14 @@ function Row({ k, children }: { k: string; children: React.ReactNode }) {
 
 export default function WalletPage() {
   const w = useWallet();
-  const { state, updateSettings } = useStore();
+  const { state } = useStore();
   const [status, setStatus] = useState<Status | null>(null);
-  const [reg, setReg] = useState<{ busy?: boolean; hash?: `0x${string}`; error?: string }>({});
 
   useEffect(() => {
     fetch("/api/status").then((r) => r.json()).then((j) => setStatus(j.data)).catch(() => {});
   }, []);
 
-  const agentId = state.settings.agentId ?? status?.erc8004AgentId ?? undefined;
   const fx = state.activity.filter((a) => a.kind === "conversion" && a.status === "completed");
-
-  async function register() {
-    if (!w.address) return;
-    setReg({ busy: true });
-    try {
-      const uri = `${window.location.origin}/api/erc8004`;
-      await publicClient.simulateContract({ account: w.address, address: ERC8004.identityRegistry, abi: ERC8004_IDENTITY_ABI, functionName: "register", args: [uri] });
-      const hash = await sendTx(w.address, { to: ERC8004.identityRegistry, data: encodeFunctionData({ abi: ERC8004_IDENTITY_ABI, functionName: "register", args: [uri] }) }, { payGasInUsdt: state.settings.payGasInUsdt });
-      setReg({ busy: true, hash });
-      const receipt = await waitForReceipt(hash);
-      const [ev] = parseEventLogs({ abi: ERC8004_IDENTITY_ABI, eventName: "Registered", logs: receipt.logs });
-      if (receipt.status !== "success" || !ev) throw new Error("Registration transaction did not emit Registered");
-      updateSettings({ agentId: ev.args.agentId.toString(), agentRegistrationTx: hash });
-      setReg({ hash });
-    } catch (e) {
-      setReg((r) => ({ ...r, busy: false, error: (e as { shortMessage?: string }).shortMessage ?? (e as Error).message }));
-    }
-  }
 
   return (
     <div>
@@ -132,22 +110,13 @@ export default function WalletPage() {
           <section className="panel">
             <div className="panel-head">
               <h2 className="panel-title">Agent identity · ERC-8004</h2>
-              {agentId ? <span className="pill pill-green">Registered</span> : <span className="pill">Not registered</span>}
+              <span className="pill pill-green">Registered</span>
             </div>
-            {agentId ? (
-              <div className="px-4 py-4 sm:px-5">
-                <div className="figure text-[28px]">Agent #{agentId}</div>
-                <p className="mt-1 text-[12.5px] text-muted">Registered on the ERC-8004 Identity Registry, Celo mainnet.</p>
-                {state.settings.agentRegistrationTx && <div className="mt-2"><HashLink hash={state.settings.agentRegistrationTx} /></div>}
-              </div>
-            ) : (
-              <div className="px-4 py-4 sm:px-5">
-                <p className="text-[13px] text-muted">Registering mints an identity NFT to the signing wallet, which becomes its owner. Use a dedicated wallet, or run <code className="font-mono text-[12px]">npm run agent:register</code> on a server.</p>
-                <button className="btn btn-ghost mt-3" disabled={!w.address || !w.onCelo || reg.busy} onClick={register}>{reg.busy ? "Registering…" : "Register from this wallet"}</button>
-                {reg.hash && <div className="mt-2"><HashLink hash={reg.hash} /></div>}
-                {reg.error && <p className="mt-2 text-[12px] text-alert">{reg.error}</p>}
-              </div>
-            )}
+            <div className="px-4 py-4 sm:px-5">
+              <div className="figure text-[28px]">Agent #{SUBSCAN_AGENT.id}</div>
+              <p className="mt-1 text-[12.5px] text-muted">subscan&rsquo;s identity on the ERC-8004 Identity Registry, Celo mainnet.</p>
+              <div className="mt-2"><HashLink hash={SUBSCAN_AGENT.registrationTx} /></div>
+            </div>
             <dl className="border-t rule">
               <Row k="Registry"><a className="font-mono text-[12px] link" href={addressUrl(ERC8004.identityRegistry)} target="_blank" rel="noreferrer">{shortHash(ERC8004.identityRegistry, 4)}</a></Row>
               <Row k="Agent card"><a className="font-mono text-[12px] link" href="/api/erc8004" target="_blank" rel="noreferrer">/api/erc8004 ↗</a></Row>

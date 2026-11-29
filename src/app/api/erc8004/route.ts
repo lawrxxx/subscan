@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
-import { ERC8004, CHAIN_ID } from "@/lib/celo/config";
+import { ERC8004, CHAIN_ID, SUBSCAN_AGENT } from "@/lib/celo/config";
 
 // ERC-8004 registration file (registration-v1) for the subscan agent.
-// Register it on the Identity Registry with `npm run agent:register` or from
-// Settings → Everyday wallet → Agent identity, then set ERC8004_AGENT_ID so `registrations` is filled.
+// Registered on the Identity Registry as agent #10158 (SUBSCAN_AGENT in lib/celo/config).
 export async function GET(req: Request) {
   const origin = process.env.NEXT_PUBLIC_APP_URL || new URL(req.url).origin;
-  const agentId = process.env.ERC8004_AGENT_ID;
+  const agentId = SUBSCAN_AGENT.id;
   return NextResponse.json({
     type: "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
     name: "subscan money autopilot",

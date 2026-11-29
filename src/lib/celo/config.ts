@@ -53,6 +53,12 @@ export const ERC8004 = {
   reputationRegistry: "0x8004BAa17C55a88189AE136b182e5fdA19dE9b63" as `0x${string}`,
 };
 
+/** subscan's own identity on the ERC-8004 Identity Registry (Celo mainnet). ERC8004_AGENT_ID overrides the id. */
+export const SUBSCAN_AGENT = {
+  id: process.env.ERC8004_AGENT_ID || "10158",
+  registrationTx: "0x33fc63579d82ab6f25cbd4b2b668a8eec723e8a57bd54b754d7475ddc5f05792" as `0x${string}`,
+};
+
 export const ERC8004_IDENTITY_ABI = [
   {
     type: "function",
